@@ -18,6 +18,7 @@ data class ZoomAccountState(
     val zoomEmail: String = "",
     val zoomClientId: String = "",
     val teacherName: String = "",
+    val gmailAppPassword: String = "",
     val accessToken: String = "",
     val refreshToken: String = "",
     val tokenExpiryMillis: Long = 0L,
@@ -26,6 +27,9 @@ data class ZoomAccountState(
 ) {
     val isZoomConnected: Boolean
         get() = accessToken.isNotBlank() && zoomEmail.isNotBlank()
+
+    val isGmailConfigured: Boolean
+        get() = zoomEmail.isNotBlank() && gmailAppPassword.isNotBlank()
 }
 
 class ZoomPreferences(private val context: Context) {
@@ -34,6 +38,7 @@ class ZoomPreferences(private val context: Context) {
         val ZOOM_EMAIL = stringPreferencesKey("zoom_email")
         val ZOOM_CLIENT_ID = stringPreferencesKey("zoom_client_id")
         val TEACHER_NAME = stringPreferencesKey("teacher_name")
+        val GMAIL_APP_PASSWORD = stringPreferencesKey("gmail_app_password")
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val TOKEN_EXPIRY = longPreferencesKey("token_expiry")
@@ -47,6 +52,7 @@ class ZoomPreferences(private val context: Context) {
             zoomEmail = prefs[Keys.ZOOM_EMAIL] ?: "",
             zoomClientId = prefs[Keys.ZOOM_CLIENT_ID] ?: "",
             teacherName = prefs[Keys.TEACHER_NAME] ?: "",
+            gmailAppPassword = prefs[Keys.GMAIL_APP_PASSWORD] ?: "",
             accessToken = prefs[Keys.ACCESS_TOKEN] ?: "",
             refreshToken = prefs[Keys.REFRESH_TOKEN] ?: "",
             tokenExpiryMillis = prefs[Keys.TOKEN_EXPIRY] ?: 0L,
@@ -56,6 +62,16 @@ class ZoomPreferences(private val context: Context) {
     }
 
     suspend fun getState(): ZoomAccountState = stateFlow.first()
+
+    suspend fun saveGmailCredentials(email: String, appPassword: String, teacherName: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.ZOOM_EMAIL] = email.trim()
+            prefs[Keys.GMAIL_APP_PASSWORD] = appPassword.replace(" ", "").trim()
+            if (teacherName.isNotBlank()) {
+                prefs[Keys.TEACHER_NAME] = teacherName.trim()
+            }
+        }
+    }
 
     suspend fun saveEmailAndClientId(email: String, clientId: String, teacherName: String) {
         context.dataStore.edit { prefs ->

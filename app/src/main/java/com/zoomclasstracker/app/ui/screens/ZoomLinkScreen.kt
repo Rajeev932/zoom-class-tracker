@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.zoomclasstracker.app.data.prefs.ZoomAccountState
 
@@ -34,17 +35,25 @@ fun ZoomLinkScreen(
     zoomState: ZoomAccountState,
     onSaveProfile: (email: String, clientId: String, teacherName: String) -> Unit,
     onStartZoomOAuth: (email: String, clientId: String, teacherName: String) -> Unit,
+    onSyncGmail: (email: String, appPassword: String, teacherName: String) -> Unit,
     onImportCsvClick: () -> Unit,
     onRunDemoSync: (email: String, teacherName: String) -> Unit,
     onDisconnect: () -> Unit
 ) {
     var email by remember { mutableStateOf(zoomState.zoomEmail) }
     var teacherName by remember { mutableStateOf(zoomState.teacherName) }
+    var appPassword by remember { mutableStateOf(zoomState.gmailAppPassword) }
     var clientId by remember { mutableStateOf(zoomState.zoomClientId) }
 
-    LaunchedEffect(zoomState.zoomEmail, zoomState.teacherName, zoomState.zoomClientId) {
+    LaunchedEffect(
+        zoomState.zoomEmail,
+        zoomState.teacherName,
+        zoomState.gmailAppPassword,
+        zoomState.zoomClientId
+    ) {
         if (email.isBlank() && zoomState.zoomEmail.isNotBlank()) email = zoomState.zoomEmail
         if (teacherName.isBlank() && zoomState.teacherName.isNotBlank()) teacherName = zoomState.teacherName
+        if (appPassword.isBlank() && zoomState.gmailAppPassword.isNotBlank()) appPassword = zoomState.gmailAppPassword
         if (clientId.isBlank() && zoomState.zoomClientId.isNotBlank()) clientId = zoomState.zoomClientId
     }
 
@@ -61,18 +70,14 @@ fun ZoomLinkScreen(
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = if (zoomState.isZoomConnected) "Connected to Zoom" else "Link Zoom Account",
+                    text = "Collect Zoom Data Directly from Gmail",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (zoomState.isZoomConnected) {
-                        "Linked Email: ${zoomState.zoomEmail}"
-                    } else {
-                        "Enter your Zoom email ID to link your account via Zoom OAuth, or try Demo Sync to test PDF & WhatsApp reports immediately."
-                    },
+                    text = "No Zoom Client ID needed. Enter your Gmail & 16-digit Google App Password to scan Zoom emails and CSV attachments, or share any Zoom email/CSV from the Gmail app directly into Zoom Class Tracker.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -81,8 +86,8 @@ fun ZoomLinkScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Your Zoom Email ID *") },
-            placeholder = { Text("teacher@example.com") },
+            label = { Text("Your Gmail / Zoom Email ID *") },
+            placeholder = { Text("rgiri1987@gmail.com") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -91,50 +96,49 @@ fun ZoomLinkScreen(
             value = teacherName,
             onValueChange = { teacherName = it },
             label = { Text("Teacher / Academy Name (shown on PDF)") },
-            placeholder = { Text("e.g. Sharma Tuition Classes") },
+            placeholder = { Text("e.g. Rajeev Kumar Giri (mathgiri.com)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-
-        OutlinedTextField(
-            value = clientId,
-            onValueChange = { clientId = it },
-            label = { Text("Zoom OAuth Client ID (for live Zoom API)") },
-            placeholder = { Text("From marketplace.zoom.us") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Text(
-            text = "Note: Zoom requires OAuth consent to read meeting participant logs. In your Zoom Marketplace General App, set Redirect URI to: zoomclasstracker://oauth/callback",
-            style = MaterialTheme.typography.bodySmall
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = { onStartZoomOAuth(email, clientId, teacherName) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Link with Zoom")
-            }
-            OutlinedButton(
-                onClick = { onSaveProfile(email, clientId, teacherName) }
-            ) {
-                Text("Save")
-            }
-        }
-
-        Spacer(Modifier.height(4.dp))
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Import Zoom CSV Report (No Client ID Needed)",
+                    "Option 1: Sync Directly from Gmail (Recommended)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "1. Open zoom.us -> Account Management -> Reports -> Usage -> Participants.\n2. Export the CSV file.\n3. Tap below to import students, dates, days, and join/leave times automatically.",
+                    "1. Open myaccount.google.com/apppasswords (enable 2-Step Verification if needed).\n2. Create an App Password named 'Zoom Tracker' (16 letters).\n3. Paste it below and tap Sync from Gmail.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedTextField(
+                    value = appPassword,
+                    onValueChange = { appPassword = it },
+                    label = { Text("Google App Password (16 characters)") },
+                    placeholder = { Text("abcd efgh ijkl mnop") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = { onSyncGmail(email, appPassword, teacherName) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Save & Sync from Gmail")
+                }
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Option 2: Import Zoom CSV File",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Export Participants CSV from zoom.us (or open a CSV attachment in Gmail and tap Share -> Zoom Class Tracker).",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Button(
@@ -149,13 +153,9 @@ fun ZoomLinkScreen(
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Instant Demo Mode (No Zoom App Needed)",
+                    "Option 3: Demo Mode (Sample Classes)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "Loads sample students and Zoom class attendance (date, day, time, duration) so you can test PDF generation and WhatsApp sharing right away.",
-                    style = MaterialTheme.typography.bodySmall
                 )
                 Button(
                     onClick = { onRunDemoSync(email, teacherName) },
@@ -166,9 +166,39 @@ fun ZoomLinkScreen(
             }
         }
 
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Option 4: Zoom OAuth API (Optional)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                OutlinedTextField(
+                    value = clientId,
+                    onValueChange = { clientId = it },
+                    label = { Text("Zoom OAuth Client ID") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { onStartZoomOAuth(email, clientId, teacherName) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Link with Zoom")
+                    }
+                    OutlinedButton(
+                        onClick = { onSaveProfile(email, clientId, teacherName) }
+                    ) {
+                        Text("Save")
+                    }
+                }
+            }
+        }
+
         if (zoomState.isZoomConnected || zoomState.isDemoMode) {
             TextButton(onClick = onDisconnect) {
-                Text("Disconnect Zoom Account")
+                Text("Disconnect Zoom OAuth")
             }
         }
     }

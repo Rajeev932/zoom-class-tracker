@@ -57,9 +57,26 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        val data = intent?.data ?: return
-        if (data.scheme == "zoomclasstracker" && data.host == "oauth") {
+        if (intent == null) return
+        val data = intent.data
+        if (data != null && data.scheme == "zoomclasstracker" && data.host == "oauth") {
             viewModel.handleOAuthRedirect(data)
+            return
+        }
+        if (intent.action == Intent.ACTION_SEND) {
+            val streamUri = androidx.core.content.IntentCompat.getParcelableExtra(
+                intent,
+                Intent.EXTRA_STREAM,
+                android.net.Uri::class.java
+            )
+            if (streamUri != null) {
+                viewModel.importZoomCsv(this, streamUri)
+                return
+            }
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+            if (!sharedText.isNullOrBlank()) {
+                viewModel.importSharedText(sharedText)
+            }
         }
     }
 }
@@ -185,6 +202,9 @@ fun ZoomTrackerRoot(viewModel: MainViewModel) {
                     },
                     onStartZoomOAuth = { email, clientId, teacher ->
                         viewModel.startZoomOAuth(context, email, clientId, teacher)
+                    },
+                    onSyncGmail = { email, appPass, teacher ->
+                        viewModel.syncFromGmail(email, appPass, teacher)
                     },
                     onImportCsvClick = openCsvPicker,
                     onRunDemoSync = { email, teacher ->

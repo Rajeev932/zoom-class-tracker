@@ -92,4 +92,25 @@ class ZoomAndMessageTest {
         assertEquals("Ananya Verma", rows[1].name)
         assertEquals(55, rows[1].durationMinutes)
     }
+
+    @Test
+    fun gmailEmailBodyParserExtractsStudentTopicAndDuration() {
+        val body = """
+            Hi Rajeev,
+            Aarav Sharma has joined your Zoom meeting.
+            Topic: Class 10 Trigonometry
+            Meeting ID: 845 1234 5678
+            Duration: 45 minutes
+        """.trimIndent()
+        val events = com.zoomclasstracker.app.data.zoom.GmailZoomSyncService.parseZoomEmailBody(
+            subject = "Zoom Meeting Notification",
+            bodyText = body,
+            sentDate = java.util.Date(1767110400000L)
+        )
+        assertEquals(1, events.size)
+        assertEquals("Aarav Sharma", events[0].studentName)
+        assertEquals("Class 10 Trigonometry", events[0].topic)
+        assertEquals("84512345678", events[0].meetingId)
+        assertEquals(45, events[0].durationMinutes)
+    }
 }

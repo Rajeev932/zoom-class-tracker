@@ -12,6 +12,7 @@ import com.zoomclasstracker.app.data.model.FeeStatus
 import com.zoomclasstracker.app.data.model.SessionSource
 import com.zoomclasstracker.app.data.model.Student
 import com.zoomclasstracker.app.data.prefs.ZoomAccountState
+import com.zoomclasstracker.app.data.zoom.GmailZoomSyncService
 import com.zoomclasstracker.app.data.zoom.ZoomApiClient
 import com.zoomclasstracker.app.data.zoom.ZoomCsvImporter
 import com.zoomclasstracker.app.data.zoom.ZoomOAuthHelper
@@ -184,16 +185,64 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isSyncing.value = true
             val state = zoomPrefs.getState()
-            if (state.isZoomConnected) {
-                syncRepo.syncFromConnectedZoom().fold(
-                    onSuccess = { _statusMessage.value = it.message },
-                    onFailure = { _statusMessage.value = "Zoom sync error: ${it.message}" }
-                )
-            } else {
-                val summary = syncRepo.syncDemoZoomClasses()
-                zoomPrefs.setDemoMode(true, state.zoomEmail.ifBlank { "teacher@zoom.demo" })
-                _statusMessage.value = summary.message
+            when {
+                state.isZoomConnected -> {
+                    syncRepo.syncFromConnectedZoom().fold(
+                        onSuccess = { _statusMessage.value = it.message },
+                        onFailure = { _statusMessage.value = "Zoom sync error: ${it.message}" }
+                    )
+                }
+                state.isGmailConfigured -> {
+                    GmailZoomSyncService.syncFromGmailImap(
+                        email = state.zoomEmail,
+                        appPassword = state.gmailAppPassword,
+                        studentDao = studentDao,
+                        sessionDao = sessionDao
+                    ).fold(
+                        onSuccess = { _statusMessage.value = it.message },
+                        onFailure = { _statusMessage.value = "Gmail sync error: ${it.message}" }
+                    )
+                }
+                else -> {
+                    val summary = syncRepo.syncDemoZoomClasses()
+                    zoomPrefs.setDemoMode(true, state.zoomEmail.ifBlank { "teacher@zoom.demo" })
+                    _statusMessage.value = summary.message
+                }
             }
+            _isSyncing.value = false
+        }
+    }
+
+    fun syncFromGmail(email: String, appPassword: String, teacherName: String) {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            zoomPrefs.saveGmailCredentials(email, appPassword, teacherName)
+            GmailZoomSyncService.syncFromGmailImap(
+                email = email,
+                appPassword = appPassword,
+                studentDao = studentDao,
+                sessionDao = sessionDao
+            ).fold(
+                onSuccess = { _statusMessage.value = it.message },
+                onFailure = { _statusMessage.value = "Gmail sync error: ${it.message}" }
+            )
+            _isSyncing.value = false
+        }
+    }
+
+    fun importSharedText(text: String) {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            val state = zoomPrefs.getState()
+            val res = withContext(Dispatchers.IO) {
+                GmailZoomSyncService.importSharedEmailText(
+                    text = text,
+                    studentDao = studentDao,
+                    sessionDao = sessionDao,
+                    hostEmail = state.zoomEmail
+                )
+            }
+            _statusMessage.value = res.message
             _isSyncing.value = false
         }
     }

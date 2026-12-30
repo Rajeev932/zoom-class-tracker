@@ -42,6 +42,15 @@ android {
         compose = true
         buildConfig = true
     }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/NOTICE.md",
+                "META-INF/LICENSE.md"
+            )
+        }
+    }
 }
 
 dependencies {
@@ -69,6 +78,10 @@ dependencies {
 
     // OkHttp for Zoom OAuth & REST API
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // JavaMail for Gmail IMAP sync (App Password)
+    implementation("com.sun.mail:android-mail:1.6.7")
+    implementation("com.sun.mail:android-activation:1.6.7")
 
     // DataStore for Zoom account preferences
     implementation("androidx.datastore:datastore-preferences:1.1.1")

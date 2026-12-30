@@ -104,8 +104,9 @@ fun DashboardScreen(
                                 Text(
                                     text = when {
                                         zoomState.isZoomConnected -> "Zoom Linked"
+                                        zoomState.isGmailConfigured -> "Gmail Sync Ready"
                                         zoomState.isDemoMode -> "Demo Sync Active"
-                                        else -> "Link Your Zoom Email"
+                                        else -> "Link Your Zoom / Gmail"
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
@@ -124,7 +125,7 @@ fun DashboardScreen(
                             text = if (zoomState.zoomEmail.isNotBlank()) {
                                 "Email: ${zoomState.zoomEmail}"
                             } else {
-                                "Connect your Zoom email ID to automatically monitor classes & attendance."
+                                "Connect your Gmail or import a Zoom CSV to track classes."
                             },
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -142,7 +143,13 @@ fun DashboardScreen(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (zoomState.isZoomConnected) "Sync Zoom" else "Demo Sync")
+                                Text(
+                                    when {
+                                        zoomState.isZoomConnected -> "Sync Zoom"
+                                        zoomState.isGmailConfigured -> "Sync Gmail"
+                                        else -> "Demo Sync"
+                                    }
+                                )
                             }
                             Button(
                                 onClick = onImportCsvClick,
