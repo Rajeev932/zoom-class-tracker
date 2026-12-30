@@ -66,4 +66,30 @@ class ZoomAndMessageTest {
             assertEquals(source, converters.toSessionSource(converters.fromSessionSource(source)))
         }
     }
+
+    @Test
+    fun zoomCsvImporterParsesMeetingAndStudents() {
+        val sampleCsv = """
+            Topic,ID,User Name,User Email,Start Time,End Time,Participants
+            Class 10 Maths,81234567890,Rajeev Giri,rgiri1987@gmail.com,12/30/2026 04:00:00 PM,12/30/2026 05:00:00 PM,3
+
+            Name (Original Name),User Email,Join Time,Leave Time,Duration (Minutes),Guest
+            Rajeev Giri,rgiri1987@gmail.com,12/30/2026 03:58:00 PM,12/30/2026 05:02:00 PM,64,No
+            Aarav Sharma (Aarav),aarav@example.com,12/30/2026 04:01:00 PM,12/30/2026 05:00:00 PM,59,No
+            Ananya Verma,ananya@example.com,12/30/2026 04:03:00 PM,12/30/2026 04:58:00 PM,55,Yes
+        """.trimIndent()
+
+        val rows = com.zoomclasstracker.app.data.zoom.ZoomCsvImporter.parseZoomCsv(
+            csvText = sampleCsv,
+            hostEmail = "rgiri1987@gmail.com"
+        )
+        assertEquals(2, rows.size)
+        assertEquals("Aarav Sharma", rows[0].name)
+        assertEquals("2026-12-30", rows[0].classDate)
+        assertEquals("Wednesday", rows[0].dayOfWeek)
+        assertEquals(59, rows[0].durationMinutes)
+        assertEquals("Class 10 Maths", rows[0].topic)
+        assertEquals("Ananya Verma", rows[1].name)
+        assertEquals(55, rows[1].durationMinutes)
+    }
 }

@@ -34,6 +34,7 @@ fun ZoomLinkScreen(
     zoomState: ZoomAccountState,
     onSaveProfile: (email: String, clientId: String, teacherName: String) -> Unit,
     onStartZoomOAuth: (email: String, clientId: String, teacherName: String) -> Unit,
+    onImportCsvClick: () -> Unit,
     onRunDemoSync: (email: String, teacherName: String) -> Unit,
     onDisconnect: () -> Unit
 ) {
@@ -124,6 +125,26 @@ fun ZoomLinkScreen(
         }
 
         Spacer(Modifier.height(4.dp))
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Import Zoom CSV Report (No Client ID Needed)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "1. Open zoom.us -> Account Management -> Reports -> Usage -> Participants.\n2. Export the CSV file.\n3. Tap below to import students, dates, days, and join/leave times automatically.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Button(
+                    onClick = onImportCsvClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Import Zoom CSV File")
+                }
+            }
+        }
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

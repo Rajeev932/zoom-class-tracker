@@ -3,7 +3,9 @@ package com.zoomclasstracker.app
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -82,6 +84,17 @@ fun ZoomTrackerRoot(viewModel: MainViewModel) {
     var selectedStudentId by remember { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val csvPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importZoomCsv(context, uri)
+        }
+    }
+    val openCsvPicker = {
+        csvPickerLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/csv", "*/*"))
+    }
+
     LaunchedEffect(statusMessage) {
         val msg = statusMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(msg)
@@ -147,6 +160,7 @@ fun ZoomTrackerRoot(viewModel: MainViewModel) {
                     sessions = sessions,
                     isSyncing = isSyncing,
                     onSyncClick = { viewModel.syncFromZoom() },
+                    onImportCsvClick = openCsvPicker,
                     onGoToZoomLink = { currentTab = AppTab.ZOOM },
                     onLogManualClass = { st, d, start, end, mins, topic ->
                         viewModel.logManualClass(st, d, start, end, mins, topic)
@@ -172,6 +186,7 @@ fun ZoomTrackerRoot(viewModel: MainViewModel) {
                     onStartZoomOAuth = { email, clientId, teacher ->
                         viewModel.startZoomOAuth(context, email, clientId, teacher)
                     },
+                    onImportCsvClick = openCsvPicker,
                     onRunDemoSync = { email, teacher ->
                         viewModel.runDemoSync(email, teacher)
                     },

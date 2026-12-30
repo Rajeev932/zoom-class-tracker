@@ -58,6 +58,7 @@ fun DashboardScreen(
     sessions: List<ClassSession>,
     isSyncing: Boolean,
     onSyncClick: () -> Unit,
+    onImportCsvClick: () -> Unit,
     onGoToZoomLink: () -> Unit,
     onLogManualClass: (Student, String, String, String, Int, String) -> Unit,
     onDeleteSession: (ClassSession) -> Unit
@@ -141,10 +142,16 @@ fun DashboardScreen(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (zoomState.isZoomConnected) "Sync Zoom Now" else "Sync Demo Classes")
+                                Text(if (zoomState.isZoomConnected) "Sync Zoom" else "Demo Sync")
+                            }
+                            Button(
+                                onClick = onImportCsvClick,
+                                enabled = !isSyncing
+                            ) {
+                                Text("Import CSV")
                             }
                             TextButton(onClick = onGoToZoomLink) {
-                                Text("Zoom Settings")
+                                Text("Settings")
                             }
                         }
                     }

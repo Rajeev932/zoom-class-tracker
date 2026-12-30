@@ -13,6 +13,7 @@ import com.zoomclasstracker.app.data.model.SessionSource
 import com.zoomclasstracker.app.data.model.Student
 import com.zoomclasstracker.app.data.prefs.ZoomAccountState
 import com.zoomclasstracker.app.data.zoom.ZoomApiClient
+import com.zoomclasstracker.app.data.zoom.ZoomCsvImporter
 import com.zoomclasstracker.app.data.zoom.ZoomOAuthHelper
 import com.zoomclasstracker.app.report.PdfReportGenerator
 import com.zoomclasstracker.app.report.WhatsAppShareHelper
@@ -216,6 +217,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             zoomPrefs.disconnectZoom()
             _statusMessage.value = "Disconnected Zoom account"
+        }
+    }
+
+    fun importZoomCsv(context: Context, uri: Uri) {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            val state = zoomPrefs.getState()
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        ZoomCsvImporter.importFromStream(
+                            inputStream = stream,
+                            studentDao = studentDao,
+                            sessionDao = sessionDao,
+                            hostEmail = state.zoomEmail
+                        )
+                    } ?: error("Could not open selected CSV file.")
+                }
+            }
+            result.fold(
+                onSuccess = { _statusMessage.value = it.message },
+                onFailure = { _statusMessage.value = "CSV import error: ${it.message}" }
+            )
+            _isSyncing.value = false
         }
     }
 
